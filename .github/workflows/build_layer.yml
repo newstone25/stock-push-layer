@@ -1,0 +1,46 @@
+name: Build SCF Layer
+
+on:
+  workflow_dispatch:  # 手动触发
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Install dependencies to python/
+        run: |
+          rm -rf python/ layer.zip
+          mkdir -p python
+          pip install \
+            tushare \
+            matplotlib \
+            Pillow \
+            requests \
+            openpyxl \
+            cos-python-sdk-v5 \
+            -t python/ \
+            --no-cache-dir
+
+      - name: Clean up
+        run: |
+          find python/ -type d -name __pycache__ -exec rm -rf {} + || true
+          find python/ -type f -name "*.pyc" -delete || true
+
+      - name: Package layer.zip
+        run: |
+          zip -r layer.zip python/ -q
+          ls -lh layer.zip
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: stock-push-layer
+          path: layer.zip
